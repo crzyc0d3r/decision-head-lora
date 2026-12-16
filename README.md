@@ -8,27 +8,7 @@ The backbone is a compact model trained from scratch, **not Qwen3.5 0.8B**, and 
 
 ## How the pieces fit
 
-```mermaid
-flowchart TD
-    D[Synthetic tickets] --> S[Disjoint stratified split]
-    S --> TR[Training tickets only]
-    TR --> V[Fit vocabulary]
-    TR --> LM[Pretrain tiny causal language model]
-    LM --> F[Freeze backbone and discard generation head]
-    F --> L[Trainable Q/V LoRA]
-    V --> L
-    Q[Question and option text] --> H[Trainable option interaction and cross-attention head]
-    L --> H
-    TR --> C[Mean cross-entropy across questions]
-    H --> C
-    C --> W[Update LoRA and decision head only]
-    S --> CA[Calibration tickets only]
-    W --> CA
-    CA --> T[Select positive temperature per question]
-    S --> TE[Untouched final test tickets]
-    T --> TE
-    TE --> P[Independent team and refund softmax distributions]
-```
+![Decision Head LoRA · Architecture and data flow](docs/architecture.svg)
 
 The state backbone runs once per batch and its token representations are shared by all questions. Frozen question/option token embeddings feed trainable projections. Options interact within their question, then attend to the ticket; one shared scorer emits one logit per option. The head loops over questions, while no autoregressive output generation is used.
 
@@ -53,7 +33,7 @@ Python 3.10+ is required. On PowerShell:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python -m decision_lora.train --steps 60 --pretrain-steps 60
